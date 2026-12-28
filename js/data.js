@@ -47,18 +47,21 @@ const interiorData = [
   },
   {
     file: '50187944-02659879-ad17-4106-b16f-5edd122cde3f.JPG',
+    width: 1024,
     title: 'Guest Bedroom Interior',
     alt: 'Bright guest bedroom real estate photo showcasing natural ambient lighting',
     location: 'Keweenaw County, MI'
   },
   {
     file: '50187944-2f694e4b-00ac-4801-8641-626f439c79fd-2.JPG',
+    width: 1024,
     title: 'Contemporary Kitchen Design',
     alt: 'Modern kitchen layout and architectural finishes real estate photography',
     location: 'Western Upper Peninsula, MI'
   },
   {
     file: '50187944-8976b19e-2611-4826-ae0d-f7661b824245.JPG',
+    width: 1024,
     title: 'Entryway Architectural Detail',
     alt: 'Warm residential foyer and interior hallway architectural photography',
     location: 'Baraga County, MI'
@@ -98,6 +101,7 @@ const exteriorData = [
   },
   {
     file: '50152796-D6EB018A-B3AD-4BB4-AB46-57260176819A.JPG',
+    width: 2048,
     title: 'Woodland Cottage Retreat',
     alt: 'Upper Peninsula cabin and cottage real estate photography surrounded by pine forest',
     location: 'Ontonagon County, MI'
@@ -176,31 +180,33 @@ const exteriorData = [
   }
 ];
 
-const toPhotoPath = (folder, filename) => encodeURI(`photos/${folder}/${filename}`);
+/**
+ * Web-sized WebP copies made by tools/optimize-photos.py (run it after adding photos).
+ * Photos narrower than 2400px need a `width` in their entry above; the script prints it.
+ */
+const PHOTO_WIDTHS = [800, 1200, 1600, 2400];
+
+function toPortfolioItem(item, folder, category) {
+  const stem = item.file.replace(/\.[^.]+$/, '');
+  const largest = item.width || PHOTO_WIDTHS[PHOTO_WIDTHS.length - 1];
+  const widths = [...PHOTO_WIDTHS.filter((width) => width < largest), largest];
+  const pathFor = (width) => encodeURI(`photos/optimized/${folder}/${stem}-${width}.webp`);
+
+  return {
+    src: pathFor(largest),
+    srcSmall: pathFor(widths.find((width) => width >= 1600) || largest),
+    thumb: pathFor(widths[0]),
+    thumbSet: widths.map((width) => `${pathFor(width)} ${width}w`).join(', '),
+    category,
+    title: item.title,
+    alt: item.alt,
+    location: item.location
+  };
+}
 
 const portfolio = [
-  ...interiorData.map((item) => {
-    const imagePath = toPhotoPath('Interior Photos', item.file);
-    return {
-      src: imagePath,
-      thumb: imagePath,
-      category: 'interior',
-      title: item.title,
-      alt: item.alt,
-      location: item.location
-    };
-  }),
-  ...exteriorData.map((item) => {
-    const imagePath = toPhotoPath('Exterior Photos', item.file);
-    return {
-      src: imagePath,
-      thumb: imagePath,
-      category: 'exterior',
-      title: item.title,
-      alt: item.alt,
-      location: item.location
-    };
-  })
+  ...interiorData.map((item) => toPortfolioItem(item, 'Interior Photos', 'interior')),
+  ...exteriorData.map((item) => toPortfolioItem(item, 'Exterior Photos', 'exterior'))
 ];
 
 /** Collage layout pattern: shape and grid spans per breakpoint. */
