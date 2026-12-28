@@ -32,6 +32,15 @@ function shuffleItems(items) {
   return shuffled;
 }
 
+/** Approximate rendered photo width per collage shape (see grid spans in styles.css). */
+const thumbSizes = {
+  hero: '(max-width: 1199px) 100vw, 67vw',
+  portrait: '(max-width: 767px) 100vw, (max-width: 1199px) 600px, 825px',
+  wide: '(max-width: 767px) 100vw, (max-width: 1199px) 600px, 50vw',
+  square: '(max-width: 767px) 100vw, 640px',
+  panorama: '100vw'
+};
+
 function renderGallery(filter = 'all') {
   const grid = document.getElementById('gallery');
   const fragment = document.createDocumentFragment();
@@ -58,10 +67,12 @@ function renderGallery(filter = 'all') {
 
     el.innerHTML = `
       <div class="w-full h-full bg-stone-900 image-loading">
-        <img src="${item.thumb}"
+        <img loading="lazy"
+             sizes="${thumbSizes[layout.shape] || '100vw'}"
+             srcset="${item.thumbSet}"
+             src="${item.thumb}"
              alt="${item.alt || item.title}"
              class="w-full h-full object-cover image-hover opacity-90 group-hover:opacity-100"
-             loading="lazy"
              decoding="async"
              onload="this.parentElement.classList.remove('image-loading')">
       </div>
@@ -89,7 +100,7 @@ function renderGallery(filter = 'all') {
       </div>
     `;
 
-    el.onclick = () => openLightbox(item.src, item.title, item.location, item.alt);
+    el.onclick = () => openLightbox(window.innerWidth < 768 ? item.srcSmall : item.src, item.title, item.location, item.alt);
     fragment.appendChild(el);
   });
 
